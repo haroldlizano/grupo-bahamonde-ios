@@ -1,0 +1,41 @@
+﻿name: Compilar IPA sin firmar
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar Node y sincronizar Capacitor
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx cap sync ios
+
+      - name: Compilar proyecto iOS sin firma
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Empaquetar archivo .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r GrupoBahamonde-sin-firmar.ipa Payload
+
+      - name: Subir IPA para descarga
+        uses: actions/upload-artifact@v4
+        with:
+          name: GrupoBahamonde-iOS
+          path: GrupoBahamonde-sin-firmar.ipa
